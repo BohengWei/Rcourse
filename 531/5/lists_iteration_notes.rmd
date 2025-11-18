@@ -1,0 +1,205 @@
+---
+title: "Lists and Iteration: in-class exercises"
+output: html_document
+---
+
+```{r setup}
+library(tidyverse)
+```
+
+
+Use some toy data: a list with scores 
+```{r}
+# Toy data
+set.seed(1000)
+exams <- list(
+  student1 = round(runif(10, 50, 100)),
+  student2 = round(runif(10, 50, 100)),
+  student3 = round(runif(10, 50, 100)),
+  student4 = round(runif(10, 50, 100)),
+  student5 = round(runif(10, 50, 100))
+)
+
+extra_credit <- list(0, 0, 10, 10, 15)
+```
+
+```{r}
+exams
+```
+
+
+## Your Turn 3
+
+Run the code in the chunks. What does it return?
+
+```{r}
+list(student1 = mean(exams$student1),
+     student2 = mean(exams$student2),
+     student3 = mean(exams$student3),
+     student4 = mean(exams$student4),
+     student5 = mean(exams$student5))
+```
+
+## Using for-loops
+
+Let's write a for-loop to do exam grading. Let's start simple, to then update the code to generalize and make it less error-prone
+
+A for-loop where we hardcode the indices to loop over 
+```{r}
+for (index in 1:5){ # 1:5 == c(1,2,3,4,5)
+  print(index)
+  print(mean(exams[[index]]))
+}
+  
+```
+
+Some examples of different combinations of what's in the for () statement and what's in the body of the for-loop, what happes in each of them?
+
+```{r}
+for (index in 2){ 
+  print(index)
+  print(mean(exams[[index]]))
+}
+```
+
+```{r}
+for (applesauce in 3:4){ 
+  print(index)
+  print(mean(exams[[index]]))
+}
+```
+
+```{r}
+for (applesauce in 5){ 
+  print(applesauce)
+  print(mean(exams[[applesauce]]))
+}
+```
+
+Back to the exams, edit 1: do not hardcode the total number of students
+```{r}
+nstudents <- length(exams)
+for (index in 1:nstudents){
+  print(mean(exams[[index]]))
+}
+```
+
+Edit 2: Define an object beforehand to save the results
+```{r}
+nstudents <- length(exams)
+grade <- rep(NA, nstudents)
+grade
+for (index in 1:nstudents){
+  grade[index] <- mean(exams[[index]])
+}
+grade
+```
+
+Last edit: use seq_along to avoid issues with empty inputs.
+
+```{r}
+seq_along(exams)
+nstudents <- length(exams)
+grade <- rep(NA, nstudents)
+for (index in seq_along(exams)){
+  grade[index] <- mean(exams[[index]])
+}
+grade
+```
+
+What your code looks like
+```{r}
+nstudents <- length(exams)
+grade <- rep(NA, nstudents)
+for (index in seq_along(exams)){
+  grade[index] <- mean(exams[[index]])
+}
+grade
+```
+
+
+# Moving on to map-functions
+
+Load the library and try out `map`:
+```{r}
+library(purrr) # this would usually be at start-up chunk
+map(exams, mean)
+map_dbl(exams, mean)
+```
+
+## Get a quantile
+
+Calculate the 90th percentile (`quantile( prob = 0.9)`) of each student’s exam grades.
+
+```{r}
+quantile(exams[[1]], prob = 0.9)
+```
+
+```{r}
+exams %>% 
+  map_dbl(quantile, prob = 0.9)
+```
+
+## Get a max grade
+
+Calculate the max grade for each student. Return the result as a vector.
+
+```{R}
+n <- length(exams)
+# allocate space for my result
+max_grades <- rep(NA,n)
+
+# start for loop
+for(i in 1:n){
+ # print(i)
+  max_grades[i] <- max(exams[[i]]) 
+}
+
+# example with map
+map_dbl(exams, max)
+```
+
+
+## Grading
+
+Write a function that counts the best exam twice and then takes the average. Use it to grade all of the students.
+
+1. Write code that solves the problem for a real object  
+2. Wrap the code in `function(){}` to save it  
+3. Add the name of the real object as the function argument 
+
+```{R}
+double_best_exam <- function(x){
+  # two ways to do this
+  # return((2*max(x) + sum(x[x!=max(x)]))/(length(x)+1))
+  return((max(x) + sum(x))/(length(x)+1))
+}
+
+best_grades <- rep(NA, length(exams))
+for(i in seq_along(exams)){
+  best_grades[i] <- double_best_exam(exams[[i]])
+}
+best_grades
+```
+
+```{r}
+map_dbl(exams, double_best_exam)
+```
+
+
+### Final grade plus extra credit
+
+NOTE: this requires map2!
+Compute a final grade for each student, where the final grade is the average test score plus any `extra_credit` assigned to the student. Return the results as a double (i.e. numeric) vector.
+
+```{r}
+final_grade <- function(scores, extra_credit){
+  return(mean(scores) + extra_credit)
+}
+```
+
+```{r}
+map2_dbl(.x = exams, .y = extra_credit, .f = final_grade)
+```
+
+

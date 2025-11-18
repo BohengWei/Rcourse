@@ -1,0 +1,48 @@
+---
+title: "Code for joining with toy data example"
+output:
+  pdf_document: default
+  html_notebook: default
+---
+
+Some extra code for joining toy data sets. The "your turns" with airline data are in the first notebook. 
+
+```{r setup}
+library(tidyverse)
+
+# Toy datasets to use
+band <- tribble(
+   ~name,     ~band,
+  "Mick",  "Stones",
+  "John", "Beatles",
+  "Paul", "Beatles"
+)
+
+instrument <- tribble(
+    ~name,   ~plays,
+   "John", "guitar",
+   "Paul",   "bass",
+  "Keith", "guitar"
+)
+
+instrument2 <- tribble(
+    ~artist,   ~plays,
+   "John", "guitar",
+   "Paul",   "bass",
+  "Keith", "guitar"
+)
+```
+
+
+Mutating joins
+```{r}
+band %>% left_join(instrument, by = "name")
+# dealing with name mismatch
+band %>% left_join(instrument2, by = c("name" = "artist"))
+```
+
+Filtering joins
+```{r}
+band %>% semi_join(instrument, by = "name")
+```
+

@@ -1,0 +1,27 @@
+---
+title: "03: read data and WD fun"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+```{r setup}
+library(tidyverse)
+```
+
+Read the csv file using the read_csv function
+```{r}
+mmr <- read_csv("mmr_2015.csv")
+```
+
+```{r}
+mmr
+```
+
+
+
+
+
+
+

@@ -1,0 +1,120 @@
+---
+title: "Class 5 coding fun!"
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+# Intro
+
+We will use this notebook at the start of class 5 to discuss some commonly made mistakes, points of confusion, and helpful additions for HW1. For those in person, consider also joining the zoom link if you'd like to see my screen up close.
+
+We load the packages needed for HW1 and create a subset of the data.
+
+```{r setup}
+library(tidyverse)
+library(gapminder)
+dat_africa <- filter(gapminder, continent == "Africa")
+```
+
+And we'll work with an example plot of life expectancy against log10(population), as follows:
+
+```{r}
+ggplot(data = gapminder, aes(x = log10(pop), y = lifeExp)) +
+  geom_point() +
+  labs(x = "Log10 pop", y = "Life expectancy") 
+```
+
+# Some recaps
+
+To make your life easier, I hope that
+
+-   You have a team to work on the HW?
+
+-   You have your class files stored in a course folder?
+
+-   You are using the HW1 template, and found the HW1 pdf with the example plots?
+
+-   You are comfortable working with/in an R notebook? You can knit a pdf file?
+
+-   You have joined the slack and use the channel for posting questions, helping others, and checking posts?
+
+If not, please do reach out, we are happy to help!
+
+# Formatting of code
+
+What is easier to read.... (adding `eval = FALSE` in the header of the R chunk to not show the graph each time)....
+
+This
+
+```{r, eval = FALSE}
+ggplot(data = gapminder, aes(x = log10(pop), y = lifeExp)) +
+  geom_point() +
+  labs(x = "Log10 pop", y = "Life expectancy") 
+```
+
+or this?
+
+```{r, eval = FALSE}
+ggplot(data=gapminder,aes(x = log10(pop), y =lifeExp))+geom_point()+labs(x="Log10 pop", y = "Life expectancy")  
+```
+
+I hope you agree that the first option is easier to read because of how spacing and line breaks are used. The more code you write, the more advantagous it is to keep it nicely formatted. To do so, it helps to make yourself use spacing and line breaks as you code, then you don't have to clean it afterwards.
+
+If you did end up with code that's poorly formatted, there is an easy trick in Rstudio to format it. Select your code, go to the upper menu bar, choose code, and then reformat, y voila. (to be demonstrated during lecture).
+
+# To " " or not to " "
+
+Use of quotation marks can be confusing, as their use depends on the setting. For this HW, when working with ggplot, what generally holds true is that we do NOT use "" when asking R to use an object (like a data set) or a variable from a data set (like assigning the variable country to an aesthetic). Indeed, in the example so far, we don't have quotation marks around `gapminder`, `pop`, `lifeExp`. We do have them when giving a name for an axis.
+
+```{r}
+ggplot(data = gapminder, 
+       aes(x = log10(pop), y = lifeExp)) +
+  geom_point() +
+  labs(x = "Log10 pop", y = "Life expectancy") 
+```
+
+# Aesthetics: where to define them?
+
+Remember:
+
+-   You put an aesthetic **inside** **`aes()`** when its value **varies according to data**. In other words, if the aesthetic will be mapped to a **variable in your data set**, then it goes inside.
+
+-   If you'd like an aesthetic for all your geoms, you can define it in the `ggplot()` call. If you'd like an aesthetic in a specific geom, you can add that in the call of that specific geom.
+
+Examples:
+
+```{r}
+ggplot(data = gapminder, 
+       aes(x = log10(pop), y = lifeExp, color = gdpPercap)) +
+  geom_point() +
+  labs(x = "Log10 pop", y = "Life expectancy") 
+```
+
+What does this do, does it use gdpPercap as a color?
+
+```{r}
+ggplot(data = gapminder, 
+       aes(x = log10(pop), y = lifeExp), color = gdpPercap) +
+  geom_point() +
+  labs(x = "Log10 pop", y = "Life expectancy") 
+```
+
+Why are the following plots different?
+
+```{r}
+ggplot(data = gapminder, 
+       aes(x = log10(pop), y = lifeExp)) +
+  geom_point() + 
+  geom_point(data = dat_africa, aes(color = gdpPercap)) +
+  labs(x = "Log10 pop", y = "Life expectancy") 
+```
+
+```{r}
+ggplot(data = gapminder, 
+       aes(x = log10(pop), y = lifeExp, color = gdpPercap)) +
+  geom_point() + 
+  geom_point(data = dat_africa, aes(color = gdpPercap)) +
+  labs(x = "Log10 pop", y = "Life expectancy") 
+```

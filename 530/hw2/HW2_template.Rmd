@@ -1,0 +1,190 @@
+---
+title: "HW2"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+# HW 2 information 
+
+Goals of this HW:
+
+-   Gain experience with data wrangling (and continue with data visualization)
+
+-   What to hand in:
+
+    -   Notebook .Rmd file (or Quarto) and knitted pdf with your answers (you can use this one as a template). 
+
+    -   Cite code sources and your collaborators on the HW.
+    
+    -   In your notebook, please note our request to give objects in each solution a name (this will help us in the grading). 
+
+-   When: 11:59PM, Mon 9 / 22.
+
+-   How: on Canvas, hw submission link
+
+-   Grading: according to the attached rubric.
+
+-   Use of the internet and AI: see below.
+
+### Homework Policy on Use of the Internet and AI Tools
+
+Please read these instructions carefully before starting your assignment:
+
+-   Do NOT use generative AI tools (such as ChatGPT, Gemini, Copilot, etc.) to write or generate your homework solutions.
+
+-   Do NOT use the internet or AI tools to investigate error messages (instructions for that have been shared separately).
+
+-   You ARE allowed to use the internet (including search engines or AI tools) only for specific subtasks, as noted in the homework questions.
+
+\*\* Rationale: \*\*
+
+The goal of this policy is to help you develop essential R programming skills by solving problems independently, to become a confident and efficient coder. Writing code and working through errors on your own fosters independence and problem - solving skills, which are crucial in programming.
+
+If you have questions about these instructions or where AI / online help is permitted, please check the specific guidance in each homework question or consult Leontine.
+
+# HW exercises
+
+In this HW, we will do data wrangling using babynames and a new data set: mmr_2015.csv.
+
+Background for mmr_2015.csv: The maternal mortality ratio (MMR) is defined as the number of maternal deaths per 100,000 live births. The UN maternal mortality estimation group produces estimates of the MMR for all countries in the world. mmr_2015.csv is a data set that contains a subset of the (real) data that were used to generate the United Nations Maternal mortality estimates, as published in the year 2015. Variables in the data set mmr_2015.csv are as follows:
+
+-   Iso = ISO code
+-   Name = country name
+-   Year = observation year
+-   MMR = observed maternal mortality ratio, which is defined as the number of maternal deaths/total number of births\*100,000
+
+In the questions below, we start with the mmr data set (to make sure everyone can read it in during the first class on this, and to start easy re data wrangling). We then have one question about the babynames and return to the mmr data set after that.
+
+```{r setup}
+library(tidyverse)
+library(babynames)
+```
+
+1.  Question using mmr_2015.csv: Read in mmr_2015.csv, you can use the code below. 
+
+```{r}
+mmr <- read_csv("mmr_2015.csv")
+```
+
+Then construct a graph that shows the observed values of the MMR plotted against year (starting in 2000) for India and Thailand, as in the example Figure 1 below. Use the pipe operator so that the graph follows from a multi-line command that starts with `mmr %>%`. 
+
+Hint: Use data transformation functions to filter rows with (i) year >= 2000 and (ii) countries India and Thailand only. 
+
+Please name your solution "sol1" and display it. I.e. (using # to comment out)
+
+```{r}
+sol1 <- mmr %>% 
+  filter(year >= 2000, country %in% c("India", "Thailand")) %>% 
+  ggplot(aes(x = year, y = mmr, color = country))+
+  geom_point()
+sol1
+
+```
+
+
+
+2. Question using babynames as used in the lecture 2: Reproduce the example Figure 2 below where the data set `babynames` was filtered to include only those rows with 
+
+- year > 1975, 
+- sex equal to male,  
+- and either prop > 0.025 or n > 50000. 
+
+Note that the y-axis starts at zero (you may use the internet to check how to do that).
+
+Please name your solution sol2 and display it. 
+
+```{r}
+sol2 <- babynames %>% 
+  filter(year > 1975, sex == "M", prop > 0.025) %>% 
+  ggplot(aes(x = year, y = prop, color = name))+
+  geom_point()+
+  geom_line()+
+  ylim(0, NA)
+sol2
+```
+
+3. Construct and print a tibble that shows the countries sorted by their average observed MMR (rounded to zero digits), with the country with the highest average MMR listed first, as in the example output below.
+Please name your solution sol3 and display it.
+
+```{r}
+sol3 <- mmr %>%
+  group_by(country) %>%
+  summarise(mmr = mean(mmr)) %>%  
+  arrange(desc(mmr)) %>% 
+  mutate(mmr = round(mmr,0))
+sol3
+```
+4.  Continuing with the mmr data set
+
+Part A: Create the table below that shows the 10 countries with the lowest average MMR ranking, determined as follows: 
+
+- For each year, first calculate the mean observed value for each country (to allow for settings where countries may have more than 1 value per year; note that this is not true in this data set). Then rank countries by increasing MMR for each year.
+- Then calculate the mean ranking across all years, extract the mean ranking for 10 countries with the lowest ranking across all years, and print the resulting table.
+
+Please name your solution sol4a and display it.
+
+```{r}
+sol4a <- mmr %>%
+  group_by(year, country) %>% 
+  summarise(mmr = mean(mmr)) %>% 
+  group_by(year) %>% 
+  arrange(mmr) %>% 
+  mutate(rank = row_number()) %>% 
+  group_by(country) %>% 
+  summarise(mean_rank = mean(rank))%>% 
+  arrange(mean_rank) %>% 
+  slice(1:10)
+sol4a
+  
+```
+
+Part B: do the same thing but now with rankings calculated separately for two periods, with 
+
+- period 1 referring to years < 2000, 
+- and period 2 referring to years >= 2000. 
+
+For each period
+
+-   first calculate the mean observed value for each country (to allow for settings where countries may have more than 1 value per period)
+-   then rank countries by increasing MMR for each period.
+
+Calculate the mean ranking across all periods, extract the 10 countries with the lowest ranking across all periods, and print the table.
+
+Hint: you can create a new column "before_2000" that equals TRUE when year < 2000 and FALSE otherwise. Then the column "before_2000" can be used as you used year in part a.
+
+Please name your solution sol4b and display it.
+```{r}
+sol4b <- mmr %>%
+  mutate(before_2000 = year < 2000) %>% 
+  group_by(before_2000, country) %>% 
+  summarise(mmr = mean(mmr)) %>% 
+  group_by(before_2000) %>% 
+  arrange(mmr) %>% 
+  mutate(rank = row_number()) %>% 
+  group_by(country) %>% 
+  summarise(mean_rank = mean(rank))%>% 
+  arrange(mean_rank) %>% 
+  slice(1:10)
+sol4b
+```
+
+
+Part C Extra credit: Visualize the results for part A or B in a bar chart with countries on the y axis and mean rank on the x-axis, with outcomes sorted by increasing rank for the selected countries, as example Figure 4 displayed below for Part B.
+
+Please name your solution sol4c and display it.
+
+```{r}
+sol4c <- sol4a %>% 
+  ggplot(aes(x = mean_rank, y = reorder(country, mean_rank)))+
+  geom_bar(stat = "identity")+
+  labs(x = "Mean Rank", y = NULL)
+sol4c
+  
+```
+
+Code sources from: https://ggplot2.tidyverse.org/reference/geom_bar.html
+https://forcats.tidyverse.org/reference/fct_reorder.html
+https://github.com/rstudio/cheatsheets/blob/main/data-visualization.pdf
+Collaborated with Jianing Ye.

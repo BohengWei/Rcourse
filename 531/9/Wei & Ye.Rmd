@@ -1,0 +1,55 @@
+---
+title: "Halloween Challenge"
+output: pdf_document
+date: "2025-10-30"
+---
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(readr)
+```
+
+```{r}
+candy <- read_csv("halloweencandy.csv")
+glimpse(candy)
+```
+
+```{r}
+summary_tbl <- candy %>%
+  mutate(consumption_ratio = eaten / pieces) %>%
+  group_by(age_group, candy_type) %>%
+  summarise(
+    avg_ratio = mean(consumption_ratio, na.rm = TRUE),
+    avg_enjoyment = mean(as.numeric(factor(enjoyment,
+                                           levels = c("not at all","somewhat","loved it"))),
+                         na.rm = TRUE),
+    .groups = "drop"
+  )
+summary_tbl
+```
+
+```{r}
+ggplot(candy, aes(x = age_group, y = eaten / pieces, fill = candy_type)) +
+  geom_boxplot() +
+  labs(
+    title = "Candy consumption ratio by age group and candy type",
+    x = "Age Group",
+    y = "Eaten / Pieces ratio"
+  ) +
+  theme_minimal()
+ggplot(candy, aes(x = age_group, fill = enjoyment)) +
+  geom_bar(position = "fill") +
+  facet_wrap(~ candy_type) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Enjoyment distribution by age group and candy type",
+    x = "Age Group",
+    y = "Percentage within group"
+  ) +
+  theme_minimal()
+model <- lm(eaten / pieces ~ age_group + candy_type + enjoyment, data = candy)
+summary(model)
+```
+

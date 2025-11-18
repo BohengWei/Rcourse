@@ -1,0 +1,220 @@
+---
+title: "HW3: summarizing and visualizing demographic estimates"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+# HW 3 information 
+
+Goals of this HW:
+
+-   Gain experience with tidying data (and continue with data wrangling and data visualization)
+
+-   What to hand in:
+
+    -   Notebook .Rmd file (or Quarto) and knitted pdf with your answers (you can use this one as a template). 
+
+    -   Cite code sources and your collaborators on the HW.
+    
+    -   In your notebook, please note our request to give objects in each solution a name (this will help us in the grading). 
+
+-   How: on Canvas, hw submission link
+
+-   Grading: according to the attached rubric.
+
+-   Use of the internet and AI: see below.
+
+### Homework Policy on Use of the Internet and AI Tools
+
+Please read these instructions carefully before starting your assignment:
+
+-   Do NOT use generative AI tools (such as ChatGPT, Gemini, Copilot, etc.) to write or generate your homework solutions.
+
+-   Do NOT use the internet or AI tools to investigate error messages (instructions for that have been shared separately).
+
+-   You ARE allowed to use the internet (including search engines or AI tools) to investigate what specific functions do.
+
+\*\* Rationale: \*\*
+
+The goal of this policy is to help you develop essential R programming skills by solving problems independently, to become a confident and efficient coder. Writing code and working through errors on your own fosters independence and problem - solving skills, which are crucial in programming.
+
+If you have questions about these instructions or where AI / online help is permitted, please check the specific guidance in each homework question or consult Leontine.
+
+# HW 
+
+We will work with data from the UN World Population Prospects (downloaded here https://population.un.org/wpp/) on the 
+
+ - Total fertility rate (TFR) from file "WPP2019_FERT_F04_TOTAL_FERTILITY.xlsx". TFR informally refers to the average number of children per woman. The official interpretation is as follows ``The average number of live births a hypothetical cohort of women would have at the end of their reproductive period if they were subject during their whole lives to the fertility rates of a given period and if they were not subject to mortality. It is expressed as live births per woman.''
+ - Sex ratio at birth (SRB) from "WPP2019_FERT_F02_SEX_RATIO_AT_BIRTH.xlsx". SRB refers to the number of male births per 1 female birth.
+
+Relevant info in both data sets is as follows:
+
+ - Our estimates of interest are stored on the sheet ESTIMATES.
+ - Rows refer to countries as well as other geographical regions. we will focus on countries only, which are defined as rows with the column Type being Country/Area.
+ - Columns indicated by periods, i.e. "2015-2020", include the estimate for that period and area
+ - Parent code indicates the geographical region that the country belongs too
+
+ 
+We use `read_excel` from `readxl` package to read the data. 
+Detailed instructions are given for the TFR data. You can add your own code to read the SBR data set.
+
+## Reading data
+```{r setup}
+library(tidyverse)
+library(readxl)
+```
+
+Read the TFR data, using arguments skip and sheet to get the relevant info
+```{r}
+dat_dontuse <- 
+  read_excel("WPP2019_FERT_F04_TOTAL_FERTILITY.xlsx",
+             skip = 16, # skip leading rows w/o information
+             sheet = "ESTIMATES")
+```
+
+Note that you can check the data types per column using `glimpse`
+```{r}
+glimpse(dat_dontuse)
+```
+
+We can see that the TFR estimates for the periods are stored as character strings while we want numeric values. This is due to the usage of "..." for missing values. If you specify this use of "..." for NAs, you see that the TFR values are indeed stored as numeric (see below).
+```{r}
+dat <- 
+  read_excel("WPP2019_FERT_F04_TOTAL_FERTILITY.xlsx",
+             skip = 16, # skip leading rows w/o information
+             sheet = "ESTIMATES", 
+             na = "...")
+glimpse(dat)
+```
+
+
+For you to do: Read in the SBR data set
+```{r}
+dat2 <- 
+  read_excel("WPP2019_FERT_F02_SEX_RATIO_AT_BIRTH.xlsx",
+             skip = 16,
+             sheet = "ESTIMATES")
+```
+
+
+## HW exercises 
+
+Hints/advice:
+
+ - Note that the exercises do not specify the steps involved to get to the end result, this is for you to figure out. Try writing it out for yourself first before you start coding. 
+ - You may want to rename some columns to make it easier to work with. I.e.
+rename(parent_code = "Parent code")
+may make it easier to use that variable later on. 
+
+### 1. Graph 
+Make the graph below which shows TFR estimates against time for 
+
+ - subset of countries in Middle and South Africa (with parent code 911 or 913), 
+ 
+ including those that are either 
+ 
+ - high fertility countries with a TFR $>$ 5 in 2015-2020
+ 
+ OR 
+ 
+ - fast decline countries, here defined as countries with a change greater than 3 over the time period from "1950-1955" to "2015-2020". 
+ 
+Please name your graph "sol1" and display it.
+
+Notes and hints:  
+
+- Do build up your code step by step and check intermediate outputs!.
+- If you are not able to produce exactly this plot, partial credit will be given to a plot with all countries in these subregions, and/or the construction of a tibble with the required selection of countries.  
+- Use the midpoints of the period for plotting, given by startyear + 2.5, as shown in the example graph. To do so, consider using ``str_sub()`` to extract the first 4 characters from the period, which is the startyear, to then make that string numeric using ``as.numeric()``, and add 2.5.
+- No points subtracted if your order of countries in the legend is different, as long as the countries are labeled correctly.  
+
+
+```{r}
+sol1 <- dat %>% 
+  filter(`Parent code` %in% c(911, 913),
+         `2015-2020` > 5 | (`1950-1955` - `2015-2020`) > 3) %>% 
+  mutate(Category = ifelse(`2015-2020` > 5,
+                           "high fertility",
+                           "fast decline")) %>% 
+  pivot_longer(cols = 8:21, names_to = "period", values_to = "tfr") %>% 
+  ggplot()+
+  aes(x = as.numeric(str_sub(period, start = 1, end = 4)) + 2.5,
+      y = tfr,
+      color = `Region, subregion, country or area *`,
+      shape = Category)+
+  geom_point()+
+  geom_line()+
+  labs(x = "year", y = "tfr", color = "Country")
+sol1
+```
+
+
+**Extra credit**: 
+Reconstruct the same plot but redefine the fast decline countries to be those countries with a change greater than 3 from the maximum TFR over the entire set of periods to the TFR in the most recent period 2015-2020. Please name your graph "sol1c" and display it.
+
+```{r}
+sol1c <- dat %>%
+  filter(Type == "Country/Area") %>%
+  rename(parent_code = "Parent code") %>%
+  rename(area = "Region, subregion, country or area *") %>%
+  filter(parent_code %in% c(911, 913)) %>%
+  pivot_longer("1950-1955" : "2015-2020", names_to = "period", values_to = "tfr") %>%
+  select(area, period, tfr, parent_code) %>%
+  mutate(period %in% c("1950-1955", "2015-2020")) %>% 
+  group_by(area) %>% 
+  summarise(yr_start = max(tfr, na.rm = TRUE), yr_end = tfr[period == "2015-2020"]) %>% 
+  filter (yr_start - yr_end > 3) %>%
+  pull(area)
+sol1c <- dat %>%
+  filter(Type == "Country/Area") %>%
+  rename(parent_code = "Parent code") %>%
+  rename(area = "Region, subregion, country or area *") %>%
+  filter(parent_code %in% c(911, 913)) %>%
+  pivot_longer("1950-1955" : "2015-2020", names_to = "period", values_to = "tfr") %>%
+  select(area, period, tfr, parent_code) %>%
+  mutate(year = as.numeric(str_sub(period, 1, 4)) + 2.5)%>%
+  filter(area %in% c("Angola", "Chad", "Democratic Republic of the Congo", "Botswana", "Eswatini", "Namibia", "South Africa"))%>%
+  mutate(group = ifelse(area %in% c("Angola", "Chad", "Democratic Republic of the Congo"), "high fertility", "fast decline"))%>%
+  ggplot(aes(x = year, y = tfr, color = area, shape = group))+
+  geom_point()+
+  geom_line()+
+  labs(color = "Country", shape = "Category")+
+  guides(shape = guide_legend(order = 1),
+         color = guide_legend(order = 2))
+sol1c
+```
+
+
+
+## 2. Findings for 2015-2020 
+For the period 2015-2020, obtain the set of countries (not regions) with SRB $>$ 1.1. For those countries, calculate the "male TFR", which is given by TFR*SRB/(1+SRB). 
+
+To hand in: create a tibble with male TFR for 2015-2020 for the selected countries with SBR $>$ 1.1. Name the tibble "sol2" and print it. 
+
+Note: for this question, you need to join the two data sets. Details on how to do this are shown in the "2b data transformation.mp4" video.
+
+```{r}
+tfr1 <- dat %>% 
+  filter(Type == "Country/Area") %>%
+  select(area = "Region, subregion, country or area *", tfr = "2015-2020")
+srb1 <- dat2 %>% 
+   select(area = "Region, subregion, country or area *", srb = "2015-2020")
+sol2 <- tfr1 %>% 
+  inner_join(srb1, by = join_by(area)) %>%
+  filter(srb > 1.1) %>% 
+  mutate(tfr = as.numeric(tfr),
+         srb = as.numeric(srb),
+         male_tfr = round(tfr * srb / (1  +srb), 3)) %>%
+  select(area, male_tfr) %>% 
+  arrange(area)
+sol2
+```
+
+Code sources from:
+https://dplyr.tidyverse.org/reference/index.html
+https://tidyr.tidyverse.org/reference/index.html
+https://ggplot2.tidyverse.org/reference/index.html
+https://github.com/rstudio/cheatsheets/blob/main/data-visualization.pdf
+Collaborated with Jianing Ye, Nikhil Lebaka

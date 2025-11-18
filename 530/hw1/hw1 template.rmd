@@ -1,0 +1,140 @@
+---
+title: "HW1"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+# HW information
+
+-   Goals of this HW: gain experience with ggplot and R in general.
+
+-   What to hand in: Notebook .Rmd file (or Quarto) and knitted pdf or html with your answers (you can use this one as a template). Cite code sources and your collaborators on the HW.
+
+-   When: 11:59PM, Mon 9/15.
+
+-   How: on Canvas, hw submission link is under "1. Data visualization".
+
+-   Grading: according to the attached rubric.
+
+-   Use of the internet and AI: see below.
+
+### Homework Policy on Use of the Internet and AI Tools
+
+Please read these instructions carefully before starting your assignment:
+
+-   Do NOT use generative AI tools (such as ChatGPT, Gemini, Copilot, etc.) to write or generate your homework solutions.
+
+-   Do NOT use the internet or AI tools to investigate error messages (instructions for that have been shared separately).
+
+-   You ARE allowed to use the internet (including search engines or AI tools) only for specific subtasks, as noted in the homework questions.
+
+**Rationale:**
+
+The goal of this policy is to help you develop essential R programming skills by solving problems independently, to become a confident and efficient coder. Writing code and working through errors on your own fosters independence and problem-solving skills, which are crucial in programming.
+
+If you have questions about these instructions or where AI/online help is permitted, please check the specific guidance in each homework question or consult Leontine.
+
+# HW exercises
+
+We will use data from the gapminder package, let's load it (install the tidyverse and gapminder packages if you have not yet).
+
+```{r setup}
+library(tidyverse)
+library(gapminder)
+```
+
+A look at the data:
+
+```{r}
+gapminder
+```
+
+Subsetting the data to include countries in Africa only (used in later exercises)
+
+```{r}
+dat_africa <- filter(gapminder, continent == "Africa")
+```
+
+A simple base R plot of life expectancy against log(GDP):
+
+```{r}
+# Base R plot
+plot(lifeExp ~ log10(gdpPercap), data = gapminder)
+```
+
+# Warm up exercise to start with in teams:
+
+Use ggplot2 functions to make a graph as the one above, so with
+
+-   Life expectancy on the y-axis
+-   log10(GDP per capita) on the x-axis
+
+```{r}
+ggplot(data = gapminder)+
+  aes(x = log10(gdpPercap), y = lifeExp)+
+  geom_point()
+```
+
+# HW exercises:
+
+Use ggplot2 functions to make the graphs requested in (1) and (2) and (3). Throughout, avoid repetition of code, and use approaches introduced in class.
+
+1.  Make a scatter plot using ggplot with
+
+-   Life expectancy on the y-axis, label axis as \`\`Life expectancy''
+-   GDP per capita on the x-axis, use a log10-transform of the x-axis while still displaying the (unlogged) GDP values
+-   shapes to indicate the continent, add a legend
+-   color to indicate the year, do NOT add a legend for that (hint: first add it with legend. Then consider the ggplot-function "guides": check the examples listed in its help file to figure out how to remove the legend for color.)
+
+If needed, you may use the internet to figure out how to use a log10-transform of the x-axis while still displaying the (unlogged) GDP values.
+
+```{r}
+# Your code here ...
+ggplot(data = gapminder)+
+  aes(x = gdpPercap, y = lifeExp, shape = continent, color = year)+
+  scale_x_log10()+
+  geom_point()+
+  labs(y = "Life expectancy", x = "GDP per capita")+
+  guides(color = "none")
+```
+
+2.  Add two geom_smooth layers (a) and (b) to the plot you made in (1) where
+
+<!-- -->
+
+(a) is fitted to the entire dataset and uses default settings for the smoother used and plotting settings
+(b) is fitted to data in Africa only, is plotted in red and is transparent (so if it overlaps with (a), (a) is still visible).
+
+Hint: to fit to data in Africa only, consider using consider using "dat_africa".
+
+An example result plot is displayed below in the knitted HW file.
+
+```{r}
+  ggplot(data = gapminder)+
+  aes(x = gdpPercap, y = lifeExp)+
+  scale_x_log10()+
+  geom_point(aes(shape = continent, color = year))+
+  guides(color = "none")+
+  geom_smooth()+
+  geom_smooth(data = dat_africa,
+              aes(x = gdpPercap, y = lifeExp),
+              color = "red", alpha = 0.25)
+
+```
+
+3.  Using the data for countries in Africa only, plot life expectancy over time and connect country data points such that the plot shows one line for each country. An example result plot is displayed below in the knitted HW file.
+
+```{r}
+ggplot(data = dat_africa)+
+  aes(x = year, y = lifeExp, color = country)+
+  geom_line()+
+  geom_point()+
+  guides(color = "none")
+
+```
+
+Code Source from 
+ggplot cheatsheet: https://github.com/rstudio/cheatsheets/blob/main/data-visualization.pdf
+Collaborated with Jianing Ye.

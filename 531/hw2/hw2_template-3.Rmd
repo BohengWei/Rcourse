@@ -1,0 +1,316 @@
+---
+title: "Homework 2"
+author: "Trevor Wei"
+table_percput: pdf_document
+output: pdf_document
+sources: https://stat.ethz.ch/R-manual/R-devel/library/base/html/Extract.html
+collaborator: Jianing Ye
+---
+
+# HW information
+
+Goals of this HW:
+
+-   Gain expeirence with lists, iteration, and functions (and continue with data wrangling and data visualization in the extra credit question)
+
+-   What to hand in:
+
+    -   Notebook .Rmd file (or Quarto) and knitted pdf with your answers (you can use this one as a template). For this HW, this includes functions used and the function calls
+
+    -   Cite code sources and your collaborators on the HW.
+
+-   How: on Canvas, hw submission link
+
+-   Grading: according to the attached rubric.
+
+-   Use of the internet and AI: see below.
+
+### Homework Policy on Use of the Internet and AI Tools
+
+Please read these instructions carefully before starting your assignment:
+
+-   Do NOT use generative AI tools (such as ChatGPT, Gemini, Copilot, etc.) to write or generate your homework solutions, unless noted differently in the question.
+
+-   You ARE allowed to use the internet (including search engines or AI tools) to investigate what specific functions do and to investigate error messages.
+
+\*\* Rationale: \*\*
+
+The goal of this policy is to help you develop essential R programming skills by solving problems independently, to become a confident and efficient coder. Writing code and working through errors on your own fosters independence and problem - solving skills, which are crucial in programming.
+
+If you have questions abtable_perc these instructions or where AI / online help is permitted, please check the specific guidance in each homework question or consult Leontine.
+
+# HW Questions
+
+The `grady_augmented` dataset from the `lexicon` package is a character vector containing 122,806 common words in the English language. You'll be counting English language letter percentage in a random subset of the words in the `grady_augmented` vector.
+
+```{r setup}
+library(tidyverse)
+library(lexicon)
+library(readxl) # for extra credit question
+```
+
+We begin with code to sample 10,000 words at random from the vector.
+
+```{r}
+set.seed(597)
+indices <- sample(seq_along(grady_augmented), size = 10000, 
+                  replace = F)
+sample_words <- grady_augmented[indices]
+sample_words[1:5]
+```
+
+Next, we will use the `str_split` function to split each sample word into its individual letters.
+
+```{r}
+split_words <- str_split(sample_words, "")
+split_words[[1]]
+split_words[[2]]
+```
+
+## Question 1
+
+Write a function `count_letter` that counts how many times a letter appears in an input character vector of letters. Use it to count the number of times the letter "e", "m" and "q" appear in "intermediate".Question 2 a-b-c
+
+```{r}
+my_word <- str_split("intermediate", pattern = "")[[1]]
+count_letter <- function (vec, letter){
+  sum(vec == letter)
+}
+```
+
+```{r}
+count_e <- count_letter(my_word, "e")
+count_e
+count_m <- count_letter(my_word, "m")
+count_m
+count_q <- count_letter(my_word, "q")
+count_q
+```
+
+(a). Use your function from Question 1 in a `for` loop to calculate the number of "e"s in each of the 10,000 words in your sample. (Note: please use a `for` loop here rather than `map` or `lapply` - we can compare with those later!). Output a vector with each entry being the number of "\`e"s in the respective word.
+
+```{r}
+num_e <- numeric(length(sample_words))
+for(i in 1: length (sample_words)){
+  ltrs <- strsplit(sample_words[i], split = "")[[1]]
+  num_e[i] <- count_letter(ltrs, "e")
+}
+num_e
+```
+
+(b). Count the total number of letters in all of the words in `sample_words` (i.e., get just one number at the end).
+
+```{r}
+total_num <- 0
+for (i in 1:length(sample_words)) {
+  letters_i <- strsplit(sample_words[i], split = "")[[1]]
+  total_num <- total_num + length(letters_i)
+}
+total_num
+```
+
+(c). Use your results from (a) with your results from (b) to calculate the percentage of the letter "e" in `sample_words`.
+
+```{r}
+e_percent <- sum(num_e) / total_num * 100
+e_percent
+```
+
+## 
+
+## Question 2 a-b-c
+
+(a). Use your function from Question 1 in a `for` loop to calculate the number of "e"s in each of the 10,000 words in your sample. (Note: please use a `for` loop here rather than `map` or `lapply` - we can compare with those later!). Output a vector with each entry being the number of "\`e"s in the respective word.
+
+```{r}
+num_e <- numeric(length(sample_words))
+for(i in 1: length (sample_words)){
+  ltrs <- strsplit(sample_words[i], split = "")[[1]]
+  num_e[i] <- count_letter(ltrs, "e")
+}
+num_e
+```
+
+(b). Count the total number of letters in all of the words in `sample_words` (i.e., get just one number at the end).
+
+```{r}
+total_num <- 0
+for (i in 1:length(sample_words)) {
+  letters_i <- strsplit(sample_words[i], split = "")[[1]]
+  total_num <- total_num + length(letters_i)
+}
+total_num
+```
+
+(c). Use your results from (a) with your results from (b) to calculate the percentage of the letter "e" in `sample_words`.
+
+```{r}
+e_percent <- sum(num_e) / total_num * 100
+e_percent
+```
+
+## Question 3 a-b-c
+
+The goal is to calculate the percentage for every letter of the English alphabet, broken down into steps in a-b-c.
+
+(a) Write a function `calc_percent` based on your answers to Question 2 that takes as inputs
+
+-   a list of split words (i.e. a list of words after `str_split` is applied), and
+-   a letter,
+
+and outputs
+
+-   the percentage of the letter in the list.
+
+Use the function to calculate and output the percentage of the letter "r" on the words ("intermediate","statistical", "programming").
+
+```{r}
+rcourse_words <- c("intermediate", "statistical", "programming")
+rcourse_split_words <- str_split(rcourse_words, "")
+calc_percent <- function(split_words, letter){
+  all_letter <- unlist(split_words)
+  count_letter <- sum(all_letter == letter)
+  total_letter <- length(all_letter)
+  percent <- (count_letter / total_letter) * 100
+  return(percent)
+}
+calc_percent(rcourse_split_words, "r")
+```
+
+(b) Use your function from Question 3a in a `for` loop to get the percentage for every letter of the alphabet. Hint: the vector `letters` is a built-in vector in R with all letters in the alphabet.
+
+```{r}
+letter_p <- numeric(length(letters))
+for (i in 1:length(letters)) {
+  letter_p[i] <- calc_percent(rcourse_split_words, letters[i])
+}
+```
+
+(c) Output your results from (b) in a nice table where one column is the letter and the second column is the percentage. Hint: first create a tibble, then use the function `kable` from the `knitr` package to create a table in the knitted output. You may use google searches/AI for this subquestion.
+
+```{r}
+table_p <- tibble(
+  letter = letters,
+  percentage = round(letter_p, 2)
+)
+print(table_p, row.names = F)
+```
+
+## Extra Credit
+
+You may use google searches/AI for this question.
+
+How do these letter percentages compare to what's presented on Wikipedia for the English language? What about other languages? The file `wikipedia_letter_percentages.xlsx` contains the percentages, found on [https://en.wikipedia.org/wiki/Letter_frequency](#0){.uri}.
+
+```{r}
+dat <-
+  read_excel("wikipedia_letter_percentages.xlsx",
+             skip = 1,
+             sheet = "Sheet1")
+```
+
+(a) Plot the letter percentages you calculated above along with the Wikipedia percentages for the English language in a 2-category lollipop plot (see <https://www.r-graph-gallery.com/303-lollipop-plot-with-2-values.html>). Briefly comment on your results.
+
+```{r}
+o_perc <- sapply(letters, function(ch) calc_percent(rcourse_split_words, ch))
+o_perc <- as.numeric(o_perc)
+
+if (max(o_perc, na.rm = TRUE) <= 1.5) o_perc <- o_perc * 100  
+our_df <- tibble(letter = letters, our_sample = o_perc)
+our_df <- our_df %>% mutate(our_sample = 100 * our_sample / sum(our_sample, na.rm = TRUE))
+
+
+wiki_raw <- dat %>%
+  rename_with(~ str_trim(.x)) %>%     
+  rename_with(tolower)                
+
+
+wiki_num <- wiki_raw %>%
+  mutate(letter = tolower(letter)) %>%
+  filter(letter %in% letters) %>%
+  mutate(across(-letter, ~ parse_number(as.character(.x))))
+
+
+wiki_en <- wiki_num %>%
+  select(letter, english) %>%
+  rename(wiki = english)
+
+
+if (max(wiki_en$wiki, na.rm = TRUE) <= 1.5) wiki_en <- mutate(wiki_en, wiki = wiki * 100)
+wiki_en <- wiki_en %>% mutate(wiki = 100 * wiki / sum(wiki, na.rm = TRUE))
+
+
+df <- our_df %>%
+  inner_join(wiki_en, by = "letter") %>% 
+  arrange(letter)
+
+
+stopifnot(nrow(df) == 26)
+stopifnot(!anyNA(df$our_sample), !anyNA(df$wiki))
+stopifnot(abs(sum(df$our_sample) - 100) < 1e-6)
+stopifnot(abs(sum(df$wiki) - 100) < 1e-6)
+
+df <- df %>% mutate(letter_f = factor(letter, levels = rev(letters)))
+
+df_points <- df %>%
+  select(letter_f, our_sample, wiki) %>%
+  pivot_longer(c(our_sample, wiki), names_to = "Sample", values_to = "Percentage")
+
+df_seg <- df %>%
+  transmute(letter_f,
+            x_min = pmin(our_sample, wiki),
+            x_max = pmax(our_sample, wiki))
+
+
+ggplot() +
+  geom_segment(data = df_seg,
+               aes(x = x_min, xend = x_max, y = letter_f, yend = letter_f)) +
+  geom_point(data = df_points,
+             aes(x = Percentage, y = letter_f, color = Sample)) +
+  scale_color_manual(values = c(our_sample = "blue", wiki = "red")) +
+  labs(x = "Percentage", y = "letter", color = "Sample")
+```
+
+(b) Make a similar plot to compare English to a different language of your choice. Briefly comment on your results.
+
+```{r}
+wiki_num <- wiki_raw |>
+  mutate(letter = tolower(letter)) |>
+  filter(letter %in% letters) |>
+  mutate(across(-letter, ~ parse_number(as.character(.x))))  
+
+pick <- wiki_num |>
+  select(letter, english, german)
+
+
+scale_to_pct <- function(x){
+  x <- as.numeric(x)
+  if (max(x, na.rm = TRUE) <= 1.5) x <- x * 100
+  100 * x / sum(x, na.rm = TRUE)
+}
+pick <- pick |>
+  mutate(english = scale_to_pct(english),
+         german  = scale_to_pct(german))
+
+
+df <- pick |>
+  mutate(letter_rev = factor(letter, levels = rev(letters)))
+
+df_seg <- df |>
+  transmute(letter_rev,
+            x_min = pmin(english, german),
+            x_max = pmax(english, german))
+
+df_points <- df |>
+  pivot_longer(c(english, german),
+               names_to = "Sample", values_to = "Percentage") |>
+  select(letter_rev, Sample, Percentage)
+
+ggplot() +
+  geom_segment(data = df_seg,
+               aes(x = x_min, xend = x_max, y = letter_rev, yend = letter_rev)) +
+  geom_point(data = df_points,
+             aes(x = Percentage, y = letter_rev, color = Sample)) +
+  scale_color_manual(values = c(english = "red", german = "blue")) +
+  labs(x = "Percentage", y = "letter", color = "Language")
+```

@@ -1,0 +1,269 @@
+---
+title: 'HW1 intermediate R'
+output:
+  pdf_document: default
+  html_document:
+    keep_md: yes
+    collborator: Jianing Ye
+---
+
+# HW 1 information
+
+Goals of this HW:
+
+-   Gain experience with writing a function (and continue with data wrangling and data visualization)
+
+-   What to hand in:
+
+    -   Notebook .Rmd file (or Quarto) and knitted pdf with your answers (you can use this one as a template). For this HW, this includes functions used and the function calls
+
+    -   Cite code sources and your collaborators on the HW.
+
+    -   In your notebook, please note our request to give objects in each solution a name (this will help us in the grading).
+
+-   How: on Canvas, hw submission link
+
+-   Grading: according to the attached rubric.
+
+-   Use of the internet and AI: see below.
+
+### Homework Policy on Use of the Internet and AI Tools
+
+Please read these instructions carefully before starting your assignment:
+
+-   Do NOT use generative AI tools (such as ChatGPT, Gemini, Copilot, etc.) to write or generate your homework solutions.
+
+-   Do NOT use the internet or AI tools to investigate error messages (instructions for that have been shared separately).
+
+-   You ARE allowed to use the internet (including search engines or AI tools) to investigate what specific functions do.
+
+\*\* Rationale: \*\*
+
+The goal of this policy is to help you develop essential R programming skills by solving problems independently, to become a confident and efficient coder. Writing code and working through errors on your own fosters independence and problem - solving skills, which are crucial in programming.
+
+If you have questions about these instructions or where AI / online help is permitted, please check the specific guidance in each homework question or consult Leontine.
+
+# HW
+
+# Question 1
+
+Write a function called `logit()` that takes a numeric vector `x`, where each value represents a proportion between 0 and 1 (inclusive). The function should calculate and return the logit transformation for each value in `x`, where the logit is defined as: `logit(prop) = log(prop / (1 - prop)).`
+
+Write a second function called `logit_min001()`. This function should, for each value in `x`, return the greater of `logit(0.01)` and `logit(prop)`.
+
+For example, given `x = c(0.001, 0.05, 0.2, 0.99)`, your output for `logit_min001(x)` should be `output = logit(0.01), logit(0.05), logit(0.2), logit(0.99)`, where, for any value less than 0.01, `logit(0.01)` is used instead.
+
+Example output is given below.
+
+Hints:
+
+-   Note that `max(some numeric vector or value, some other numeric vector or value)` returns just one value, so `max(logit(0.01), logit(x))` won't work to get the max for each value in a vector `x`. Instead, consider using `ifelse()` to practice with conditional statements. (Note that in this specific case, having to take the max over a vector, the function `pmax()` can be considered too. Here the example solutions use `ifelse` to practice with/give examples of conditional statements).
+
+```{r}
+library(tidyverse)
+library(readxl)
+```
+
+```{r}
+logit <- function(x){
+  S <- log(x / (1 - x))
+  return(S)
+}
+```
+
+```{r}
+logit_min001 <- function(x){
+  D <- ifelse(x < 0.01, logit(0.01), logit(x))
+  return(D)
+}
+```
+
+# Question 2
+
+Table_Model-based_estimates_Countries_2019.xlsx contains estimates of modern contraceptive use (mCPR) among married women in the sheet "FP Indicators", with variables
+
+-   "ISO code" = country iso code
+-   "Median estimate and uncertainty intervals": indicates what estimate is contained in the row with "Median" referring to point estimates and "U95" and "L95" referring to upper and lower bounds of 95% uncertainty intervals, respectively.
+-   Indicator == "CPmod" gives mCPR.
+-   "Marital status" == "MW" gives the married women.
+-   Year = the reference year that the estimate refers to.
+-   Percentage = the value for the iso-year-indicator-status combination
+
+Write code to produce the plot below, which shows mCPR (%) among married women against time in Afghanistan (country iso code 4), lines are median estimates. Save this plot as the object `sol2'.
+
+Notes:
+
+-   For reading in the excel file, consider using the read_excel function from the readxl package, see hw3 in intro R if you need an example.
+-   Estimates on family planning were obtained from the UN Population Division at <https://www.un.org/development/desa/pd/content/family-planning-0>.
+
+```{r}
+dat <-
+  read_excel("Table_Model-based_estimates_Countries_2019.xlsx",
+             skip = 4,
+             sheet = "FP Indicators")
+```
+
+```{r}
+library(dplyr)
+library(ggplot2)
+```
+
+```{r}
+names(dat)
+```
+
+```{r}
+dat <- dat %>% 
+  rename(Country = `Country or area`, ISO = `ISO code`, Marital_status = `Marital status`, Median_intervals = `Median estimate and uncertainty intervals`)
+```
+
+```{r}
+afg_dat <- dat %>% 
+  filter(ISO == 4, Indicator == "CPmod", Marital_status == "MW", Median_intervals == "Median")
+```
+
+```{r}
+sol2 <- ggplot(afg_dat, aes(x = Year, y = Percentage))+
+  labs(x = "Year", y = "Percentage")+
+  geom_line()
+sol2
+```
+
+## Extra credit
+
+Write code to produce the second plot where the shaded areas represent 95% uncertainty intervals. Save this plot as `sol2_extracredit`.
+
+Notes:
+
+-   Note that this extra credit exercise is based on intro2R material (practice makes perfect!). In your teams, I recommend that you focus class time on finishing all exercises, and only attempt the extra credit one as time allows.
+-   Consider using pivot_longer or pivot_wider to work with the point estimates and bounds for the estimates. and consider \`geom_smooth()' with argument stat = "identity" for plotting the bounds.
+-   You may use google/AI to look into how to get the areas.
+
+```{r}
+unique(dat$Median_intervals)
+```
+
+```{r}
+afg_extra <- dat %>% 
+  filter(ISO == 4, Indicator == "CPmod", Marital_status == "MW", Median_intervals %in% c ("Median", "L95", "U95")) %>%
+select(Year, Median_intervals, Percentage)
+```
+
+```{r}
+afg_extra1 <- afg_extra %>% 
+  pivot_wider(
+    names_from = Median_intervals,
+    values_from = Percentage
+  ) %>% 
+  arrange(Year)
+```
+
+```{r}
+sol2_extracredit <- ggplot(afg_extra1, aes(x = Year, y = `Median`))+
+  geom_ribbon(aes(ymin = `L95`,
+                  ymax = `U95`),
+              fill = "blue", alpha = 0.4)+
+  geom_line(color = "blue")+
+  labs(x = "Time", y = "Modern use(%)", title = "Afghanistan")
+sol2_extracredit
+```
+
+# Question 3
+
+Turn relevant code from exercise 2 into a function `plot_cp()` with inputs
+
+-   `est`: tibble with info on estimates, based on your earlier processing of the input file, and
+-   `iso_code`
+
+The function should return the plot for Afghanistan (iso_code = 4) from question 2 (without the bounds) as well as a plot for Kenya (iso_code = 404), see function calls below. Save the plots as `sol3_iso4` and `sol3_iso404.`
+
+Note that the function does NOT have to contain all processing done in the previous exercise; you can choose what info is most convenient to pass on to the argument `est`.
+
+```{r}
+unique(dat$Marital_status)
+```
+
+```{r}
+plot_cp <- function(est, iso_code){
+  dat_iso <- est %>% filter(ISO == iso_code)
+Indicator_pull <- dat_iso %>% 
+  count(Indicator, sort = T) %>% 
+  slice(1) %>% 
+  pull(Indicator)
+  dat_country <- dat_iso %>% 
+    filter(Indicator == Indicator_pull,
+           Median_intervals == "Median",
+           Marital_status == "MW") %>% 
+    mutate(year = as.numeric(Year),
+           percentage = as.numeric(Percentage)) %>% 
+    group_by(Country, Year) %>% 
+    summarise(Percentage = mean(Percentage, na.rm = T)) %>% 
+    arrange(Year)
+  p <- ggplot(dat_country, aes(Year, Percentage))+
+    geom_line()+
+  labs(title = unique(dat_country$Country),
+       x = "Time", y = "Modern use (%)")
+  return(p)
+}
+```
+
+```{r}
+sol3_iso4 <- plot_cp(est = dat, iso_code = 4)
+sol3_iso4
+```
+
+```{r}
+sol3_iso404 <- plot_cp(est = dat, iso_code = 404)
+sol3_iso404
+```
+
+# Question 4
+
+Extend the function in question 3 with an argument `logit_scale` which defaults to FALSE. If set to true, the y-axis is logit transformed (based on percentage/100) using the `logit_min001` function from Q1, as in the example below. Run the function to produce the plot for Afghanistan on the original and logit-transformed scale, save the objects as `sol4_ori' and `sol4_logit'.
+
+```{r}
+plot_cp <- function(est, iso_code, logit_scale = F){
+  dat_iso <- est %>% filter(ISO == iso_code)
+Indicator_pull <- dat_iso %>% 
+  count(Indicator, sort = T) %>% 
+  slice(1) %>% 
+  pull(Indicator)
+  dat_country <- dat_iso %>% 
+    filter(Indicator == Indicator_pull,
+           Median_intervals == "Median",
+           Marital_status == "MW") %>% 
+    mutate(year = as.numeric(Year),
+           percentage = as.numeric(Percentage)) %>% 
+    group_by(Country, Year) %>% 
+    summarise(Percentage = mean(Percentage, na.rm = T)) %>% 
+    arrange(Year)
+  if(logit_scale){
+    dat_country <- dat_country %>% 
+      mutate(
+        prop = pmin(pmax(Percentage / 100, 0.001), 0.999),
+        logit = log(prop / (1 - prop))
+      )
+    p <- ggplot(dat_country, aes(Year, logit))+
+    geom_line()+
+  labs(title = unique(dat_country$Country),
+       x = "Time", y = "logit(Modern use)")
+  } else {
+    p <- ggplot(dat_country, aes(Year, Percentage))+
+    geom_line()+
+  labs(title = unique(dat_country$Country),
+       x = "Time", y = "Modern use (%)")
+  }
+  return(p)
+}
+```
+
+```{r}
+sol4_ori <- plot_cp(est = dat, iso_code = 4)
+sol4_ori
+```
+
+```{r}
+sol4_logit <- plot_cp(est = dat, iso_code = 4, logit_scale = T)
+sol4_logit
+```
+

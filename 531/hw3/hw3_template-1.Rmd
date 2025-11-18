@@ -1,0 +1,167 @@
+---
+title: 'HW3 intermediate R'
+output:
+  pdf_document: default
+  html_document:
+    keep_md: yes
+    source: https://ggplot2.tidyverse.org/reference/geom_smooth.html
+    collborator: Jianing Ye
+---
+
+# HW 3 information
+
+Goals of this HW:
+
+-   Gain experience with the R-side related to regression modeling: work with the outputs of the model(s)/do the modeling in a pipe as part of data wrangling exercises. As usual, continue with data visualization as well and try out some form of faceting. 
+
+-   What to hand in:
+
+    -   Notebook .Rmd file (or Quarto) and knitted pdf with your answers (you can use this one as a template). 
+
+    -   Cite code sources and your collaborators on the HW.
+
+-   How: on Canvas, hw submission link
+
+-   Grading: according to the attached rubric.
+
+-   Use of the internet and AI: see below.
+
+### Homework Policy on Use of the Internet and AI Tools
+
+Please read these instructions carefully before starting your assignment:
+
+-   Do NOT use generative AI tools (such as ChatGPT, Gemini, Copilot, etc.) to write or generate your homework solutions, unless noted differently in the question.
+
+-   You ARE allowed to use the internet (including search engines or AI tools) to investigate what specific functions do and to investigate error messages.
+
+\*\* Rationale: \*\*
+
+The goal of this policy is to help you develop essential R programming skills by solving problems independently, to become a confident and efficient coder. Writing code and working through errors on your own fosters independence and problem - solving skills, which are crucial in programming.
+
+If you have questions about these instructions or where AI / online help is permitted, please check the specific guidance in each homework question or consult Leontine.
+
+# HW
+
+HW3 continues with the data set from HW1 (on modern contraceptive use among married women), the functions for logit-transformations, and the `logit_min001`-transformed `Median` values. The functions and the reading/wrangling of the data are included below (so you don't have to go back to your HW1). 
+
+```{r setup, include = TRUE}
+library(tidyverse)
+library(readxl)
+library(modelr)
+library(broom)
+```
+
+Functions
+```{r}
+logit <- function(x){
+  log(x/(1-x))
+}
+
+logit_min001 <- function(x){
+  ifelse(x < 0.01, logit(0.01), logit(x))
+}
+```
+
+Data and some wrangling:
+```{r, include = TRUE}
+est0 <- read_excel("Table_Model-based_estimates_Countries_2019.xlsx", 
+                   skip = 4, sheet = "FP Indicators")
+
+est <- 
+  est0 %>%
+  rename(iso = "ISO code", bounds = "Median estimate and uncertainty intervals",
+         mar = "Marital status", country = "Country or area") %>%
+  filter(Indicator == "CPmod",  mar == "MW") %>%
+  pivot_wider(names_from = bounds, values_from = Percentage) %>%
+  mutate(logit_cp = logit_min001(Median/100))
+
+est
+```
+
+
+
+# Question 1 
+For all countries, use the data set `est` to plot `logit_min001`-transformed `Median` (the `logit_cp` as above) against time. Facet wrap based on the value of `Median` in the year 2030, with the category `high` defined as countries with prevalence greater than 50\%, `low` otherwise. The example plot is shown below.
+
+Tip: check Biostats 530 intro2R if you need some inspiration on how to categorize the countries. Updated tip: see discussion in hw3_warmup too!
+
+```{r}
+my_plot_est <-
+  est %>% 
+  mutate(Median_p = Median/100) %>% 
+  group_by(country) %>%
+  mutate(
+    Median2030 = Median_p[Year == 2030],
+    category2030 = ifelse(Median2030 > 0.5, "high", "low"),
+    logit_cp = logit_min001(Median_p)
+  ) %>% 
+  ggplot(aes(x = Year, y = logit_cp, group = country))+
+  geom_line()+
+  facet_wrap(~category2030)
+my_plot_est
+```
+
+# Question 2 
+For the United States of America, plot `logit_min001`-transformed `Median` (the `logit_cp` as above) over time and add a fitted regression line based on a linear regression model with the `logit_min001`-transformed `Median` as outcome variance, and predictor `Year`. Also plot the residuals of that model over time. 
+
+```{r}
+usa_data <- 
+  est %>%
+  filter(country == "United States of America")
+fit <- lm(logit_cp ~ Year, data = usa_data)
+my_plot <- usa_data %>% 
+  ggplot(aes(x = Year, y = logit_cp)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  labs(title = "United States of America",
+       x = "Year", y = "logit_cp")
+my_plot
+```
+
+```{r}
+usa_data$residuals <- residuals(fit)
+my_resid_plot <- usa_data %>% 
+  ggplot(aes(x = Year, y = residuals))+
+  geom_point()+
+  labs(title = "United States of America",
+       x = "Year", y = "Residuals")
+my_resid_plot
+```
+
+# Question 3
+Let's now look at more countries! 
+Fit a regression model to the data in each country and obtain the residuals. In other words, fit as many regression models as there are countries. Then make the plot below that shows the residuals over time for each country in the data set. 
+
+Tips: You can write your own for-loop if you want to practice more with the material you learned so far. Or you can consider using `group_by()` and `do()`, as explained in the first part of the optional Modeling lecture slides ("3 modeling2_optional.pdf"). 
+
+```{r}
+est1 <- est %>% 
+  group_by(country) %>%
+  do(augment(lm(logit_cp ~ Year, data = .))) %>% 
+  ungroup()
+my_plot_all <- est1 %>% 
+  ggplot(aes(x = Year, y = .resid, group = country))+
+  geom_line(alpha = 0.3)+
+  labs(x = "Year", y = "Residuals")
+my_plot_all
+```
+
+Extra credit question: highlight the residuals from the USA in blue
+
+```{r}
+usa <- est1 %>% 
+  filter(country == "United States of America")
+my_plot_all_2 <- est1 %>%
+  ggplot(aes(x = Year, y = .resid, group = country))+
+  geom_line(alpha = 0.3)+
+  geom_line(data = usa, color = "blue", size = 1)+
+  labs(x = "Year", y = "Residuals")
+my_plot_all_2
+```
+
+
+
+
+
+
+

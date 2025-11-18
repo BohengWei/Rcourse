@@ -1,0 +1,220 @@
+---
+title: "HW3 warmup"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+Let's use gapminder for some modeling review/hw3 warmup!
+
+```{r setup, message=FALSE}
+library(tidyverse)
+library(gapminder)
+library(modelr)
+library(broom)
+```
+
+
+
+Remember the gapminder data set? 
+```{R}
+head(gapminder)
+```
+
+We previously made some plots of year vs. life expectancy for every country:
+
+```{R}
+gapminder %>%
+ggplot(mapping = aes(x = year, y = lifeExp, group = country)) +
+geom_line(alpha = 0.2)
+```
+
+What if we want to do something for each country, like calculate regression lines?
+
+We can do that! 
+
+# Regression modeling for one country
+
+We can filter for one country and then pipe the data into the `lm` function.
+
+For example, using the data for Afghanistan:
+
+```{r}
+gapminder %>%
+ filter(country == "Afghanistan")
+```
+ 
+```{r}
+gapminder %>%
+ filter(country == "Afghanistan") %>%
+ lm(lifeExp ~ year, data = .)
+```
+
+We can also use a function like `augment` to get the fitted values, residuals, etc
+```{r}
+gapminder %>%
+ filter(country == "Afghanistan") %>%
+ lm(lifeExp ~ year, data = .) %>%
+  augment() 
+```
+
+Example plot with fitted values: 
+```{r}
+gapminder %>%
+ filter(country == "Afghanistan") %>%
+ lm(lifeExp ~ year, data = .) %>%
+ augment() %>%
+ggplot(mapping = aes(x=year, y=.fitted)) +
+    geom_line(alpha = 0.2) +
+    labs(x = "Year", y="Fitted Value")
+```
+
+Now you're ready to consider HW3-Q2!
+
+## Some help for HW3-Q1
+For HW3-Q1, you are asked to define two categories using values in a given year. To help with that, let's review the code we used in intro2R... 
+
+Can you define categories based on high/low life expectancy? Ie. countries with life expectancy greater than 75 in 2007?
+
+Finish the following code: 
+
+```{r, eval = FALSE}
+gapminder %>%
+ group_by(country) %>%
+ mutate(lifeExp2007 = lifeExp[year == 2007], 
+        category_lifeExp2007 = ifelse(lifeExp2007 > 75, "high", "low")) %>%
+  ggplot(aes(x = year, y = lifeExp, group = country)) + 
+  geom_line() +
+  facet_wrap(~ category_lifeExp2007)
+  ## XXXX something to facet wrap by category_lifeExp2007
+```
+
+
+# Regression modeling for all countries (for HW3-Q3)
+
+How to do the regression modeling for all countries?
+
+Solution: `do` function as introduced in the optional slides. 
+
+## Stand-alone mini-example for `do()`
+
+Suppose we want to get the first two rows for every country in the gapminder data. This function does that for one country: 
+```{R}
+get_first_two_rows <- function(x){
+  x[1:2,]
+}
+```
+We can combine `group_by()` with `do()` and apply the function to each country, as follows: 
+```{R}
+gapminder %>%
+  group_by(country) %>%
+  do(get_first_two_rows(.))
+```
+
+## Back to regression modeling
+
+Similarly, we can fit a regression line for every country:
+```{R}
+gapminder %>%
+  group_by(country) %>%
+  do(
+    lm(lifeExp ~ year, data = .) %>% 
+       tidy()
+    )
+```
+
+Then we can also work the outputs, for example, look at the fitted values:
+```{R}
+gapminder %>%
+  group_by(country) %>%
+  do(lm(lifeExp ~ year, data = .) %>% augment()) %>%
+  ggplot(mapping = aes(x=year, y=.fitted, group=country)) +
+    geom_line(alpha = 0.2) +
+    labs(x = "Year", y="Fitted Value")
+```
+
+or the residuals:
+```{r}
+gapminder %>%
+  group_by(country, continent) %>%
+  do(lm(lifeExp ~ year, data = .) %>% augment()) %>%
+  ggplot() +
+    geom_line(aes(x = year, y = .resid, group = country), alpha = 0.2) +
+  facet_wrap(~ continent)
+```
+
+# Introducing `nest()` to do regression fitting for all countries
+
+Creating a nested data set: 
+```{r}
+master <-
+  gapminder %>%
+  group_by(country) %>%
+  nest()
+master
+```
+
+Now let's fit a model to each country, using the data set for each country
+```{r}
+fit_model <- function(df){
+  lm(lifeExp ~ year, data = df)
+}
+
+master <- 
+  master %>%
+  mutate(model = map(data, fit_model))
+master
+```
+
+```{r}
+get_rsq <- function(mod){
+  glance(mod)$r.squared
+}
+master <-
+  master %>%
+  mutate(r.squared = map_dbl(model, get_rsq))
+master
+```
+
+The remainder repeats the your turns from the slides.
+
+### Your turn
+
+```{r}
+get_output <- function(mod){
+  augment(mod)
+}
+master <-
+  gapminder %>%
+  group_by(country) %>%
+  nest() %>%
+  mutate(model = map(data, fit_model),
+         r.squared = map_dbl(model, get_rsq), 
+         output = map(model, get_output))
+master
+```
+
+Note that the function `unnest()` has been updated as compared to the slide set. Here we use the argument `names_sep` to combine outer and inner names (the names of the original columns and the names of the colums within a tibble). 
+
+```{r}
+master %>%
+  unnest(cols = c(data, output), names_sep = "_")
+```
+```{r}
+master %>%
+  filter(str_detect(country, pattern = "Korea")) %>%
+  unnest(data) %>%
+  ggplot() +
+  geom_line() + 
+  aes(year, lifeExp, color = country)
+```
+
+### Your turn
+```{r}
+master %>%
+  filter(r.squared < 0.25) %>%
+  unnest(output) %>%
+  ggplot() +
+  geom_line(mapping = aes(x = year, y = .resid, color = country))
+```
+

@@ -1,0 +1,111 @@
+---
+title: "Class 6"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+```{r setup}
+library(tidyverse)
+library(babynames)
+```
+
+# General
+
+Announcements:
+
+-   HW2 due next Monday 9/22 at 11:59PM
+
+-   Watch tidyr recording and do readiness test 3 before Tuesday 9/23.
+
+# Some help on hw2
+
+Suggestions/common points of confusion/general hints:
+
+-   Do not try to code up your answer in one go. Instead, take it step by step and check intermediate results (see demo below)
+
+-   If ranking is confusing, try out the function `rank` in a simplified example
+
+-   Use the pipe operator %\>% when passing data for further wrangling. Use + when adding extra layers/information in a gg-plot
+
+```{r}
+babynames %>% 
+  filter(name == "Leontine", sex == "F") %>%
+  select(year, prop) %>%
+  ggplot() +
+    geom_line(mapping = aes(year, prop))
+```
+
+-   Consider %in% when you need to filter rows based on a variable that can take on more than 1 value. For example
+
+```{r}
+babynames %>% 
+  filter(name %in% c("Leontine", "Garrett"))
+```
+
+## Demo: How to produce an output?
+
+Suppose we want to get `sol1` as per code chunk below, how to code this up?
+
+```{r}
+sol1 <- babynames %>% 
+  filter(name == "Leontine", sex == "F") %>%
+  select(year, prop) %>%
+  ggplot() +
+    geom_line(mapping = aes(year, prop))
+sol1
+```
+
+How not to start... writing it out all at once... MUCH more challenging to debug
+
+```{r, eval = FALSE}
+sol1 <- babynames %>%
+  filter(something) %>%
+  ggplot() +
+  geom_point()
+```
+
+Instead, add code step by step, and check intermediate outputs by displaying results. For example
+
+First display the entire data set
+
+```{r}
+babynames
+```
+
+Then check the first filtering step
+
+```{r}
+babynames %>%
+  filter(name == "Leontine")
+```
+
+Then check additional filtering to see if it produces what you expect. For example, this is what it looks like if you filter everything out by accident:
+
+```{r}
+babynames %>%
+  filter(name == "Leontine", prop > 0.5)
+
+```
+
+We asked you to save the final output as `sol1`. Add this at the end, e.g. first check your final output:
+
+```{r}
+babynames %>% 
+  filter(name == "Leontine", sex == "F") %>%
+  select(year, prop) %>%
+  ggplot() +
+    geom_line(mapping = aes(year, prop))
+```
+
+and then assign to `sol1`
+
+```{r}
+sol1 <- babynames %>% 
+  filter(name == "Leontine", sex == "F") %>%
+  select(year, prop) %>%
+  ggplot() +
+    geom_line(mapping = aes(year, prop))
+sol1
+```

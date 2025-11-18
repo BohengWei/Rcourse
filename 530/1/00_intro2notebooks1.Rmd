@@ -1,0 +1,38 @@
+---
+title: "My first R Notebook"
+author: "Leontine Alkema"
+date: "August 2020"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+This is an R Notebook. You can use it to take notes and run code.
+Code is added in code chunks that look like the one below. 
+To run the code click the Green play button to the right. 
+Alternatively, you can run lines of code by placing your cursor on the line (or selecting a number of lines) and using [CTRL] (or [Command] for Mac) + [Enter].
+
+```{r}
+plot(cars)
+```
+
+And another code chunk
+```{r}
+1+1
+```
+
+Add a new chunk by clicking the *Insert Chunk* button on the toolbar or by pressing *Ctrl+Alt+I*.
+
+```{r}
+1+2
+```
+
+
+
+When you save the notebook, an HTML file containing the code and output will be saved alongside it (click the *Preview* button or press *Ctrl+Shift+K* to preview the HTML file). The preview shows you a rendered HTML copy of the contents of the editor (what you just did in Rstudio). Note that *Preview* does NOT run any R code chunks. Instead, the output of the chunk when it was last run in the editor is displayed.
+
+To construct a reproducible version of all the output associated with the code in your notebook, you have to *Knit* it to an output document, for example an HTML file. When knitting, all code chunks in the Rmd are executed and the output is added to the resulting output file. Let's try it! 
+Note that after knitting, the meta information on output has changed and the Preview button has disappeared. 
+
+You can open a new R Notebook by going to **File > New File > R Notebook**

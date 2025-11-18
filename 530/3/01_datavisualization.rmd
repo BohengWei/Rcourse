@@ -1,0 +1,125 @@
+---
+title: "Visualize Data"
+output: html_notebook
+---
+This note book is adapted from the Tidyverse workshop. 
+We will make graphs, first in base R, then using ggplot2 (part of tidyverse).
+
+Note on naming code chunks:
+In every code chunk, you can add the name for the chunk after "r", ie "setup"" in the chunk below. The chunk labeled as set-up is a special chunk: it is always run first (so good to add code there that you'll definitely need). 
+
+```{r setup}
+# make sure to install tidyverse first if you haven't already! 
+#install.packages("tidyverse")
+library(tidyverse)
+```
+
+We will be working with the mpg data set, which is automatically loaded withthe ggplots2 library 
+```{r}
+# data() # if you want to see for yourself what datasets are available
+mpg
+```
+
+Let's make a graph using base R first:
+```{r}
+# displ = size, hwy = mileage
+# different coding options for the same graphs 
+plot(mpg$hwy ~ mpg$displ)
+plot(hwy ~ displ, data = mpg) 
+```
+```{r}
+# adding names to axes
+plot(hwy ~ displ, data = mpg, xlab = "size", ylab = "mileage") 
+#?par
+plot(hwy ~ displ, data = mpg, xlab = "size", ylab = "mileage", col = "blue") 
+```
+
+## Your Turn 
+
+Run the ggplot2 code on the slide to make a graph. Pay strict attention to spelling, capitalization, and parentheses!
+
+```{r}
+ggplot(data = mpg)+
+  aes(x = displ, y = hwy)+
+  geom_point()
+
+```
+
+
+## Your Turn 
+
+Add `color`, `size`, `alpha`, and `shape` aesthetics to your graph. Experiment.  
+
+```{r}
+ggplot(data = mpg) +
+geom_point(mapping = aes(displ, hwy, color = class)) +
+labs(title = "Fuel Efficiency by Engine Size",
+subtitle = "Data facetted by class",
+x = "Engine Size (displacement in liters)",
+y = "Fuel Efficiency (MPG)",
+color = "Class of\nAutomobile",
+caption = "Data from the EPA")
+
+
+```
+
+
+Predict what this code will do. Then run it.
+
+```{r}
+ggplot(data = mpg) + 
+  aes(x = displ, y = hwy)+
+  geom_point(aes(color = class)) +
+  geom_smooth(data = filter(mpg, displ<5))
+```
+
+```{r}
+ggsave("my-plot.pdf")
+
+```
+
+***
+
+# Take aways
+
+You can use this code template to make thousands of graphs with **ggplot2**.
+
+```{r eval = FALSE}
+ggplot(data = <DATA>) +
+  <GEOM_FUNCTION>(mapping = aes(<MAPPINGS>))
+```
+
+***
+# Extra
+
+## Your Turn 
+
+Replace this scatterplot with one that draws boxplots. Use the cheatsheet. Try your best guess.
+
+```{r}
+
+```
+
+## Your Turn 
+
+Make a histogram of the `hwy` variable from `mpg`.
+
+```{r}
+
+```
+
+## Your Turn 
+
+Make a density plot of `hwy` colored by `class`.
+
+```{r}
+
+```
+
+## Your Turn 
+
+Make a bar chart `hwy` colored by `class`.
+
+```{r}
+
+```

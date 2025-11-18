@@ -1,0 +1,233 @@
+---
+title: "Writing functions"
+output:
+  html_document:
+    df_print: paged
+---
+
+# Define a new function:
+
+(Check your global environment after running the code chunk to check that R knows about it)
+```{r}
+sum_of_squares <- function(x, y){
+  x^2 + y^2
+}
+```
+
+Now you can call your function 
+```{r}
+sum_of_squares(x = 1, y = 2)
+```
+
+
+Same answer in different ways
+```{r}
+sum_of_squares(x = 1, y = 2)
+sum_of_squares(1, 2)
+sum_of_squares(y = 2, x = 1)
+sum_of_squares(1, y = 2)
+```
+
+# Your turn
+Write a function that takes in two numbers $x$ and $y$ and outputs $x^3 + y^3$. Use it to calculate $2^3 + 3^3$.
+```{r}
+sum_of_cubes <- function(x, y){
+  x^3 + y^3
+}
+```
+
+This chunk should give you 35:
+
+```{r}
+sum_of_cubes(2, 3)
+```
+
+
+# Defining a function
+```{r, eval=FALSE}
+function_name <- function(
+  arg1, # an argument that needs a value 
+  arg2 = 0 # an argument that has a default value
+  ){
+  # body of function
+  new_variable <- arg1/arg2 # do some useful stuff
+  new_variable # this is what's being returned
+}
+```
+
+# Setting defaults
+```{r}
+sum_of_squares2 <- function(x, y = 0){
+  x^2 + y^2
+}
+```
+
+```{r, error= T}
+sum_of_squares2(x = 1, y = 2)
+sum_of_squares2(x = 1, y = 0)
+sum_of_squares2(x = 1)
+```
+
+```{r, error= T}
+sum_of_squares(x = 1, y = 2)
+sum_of_squares(x = 1, y = 0)
+sum_of_squares(x = 1)
+```
+
+# What is returned?
+```{r}
+sum_of_squares3 <- function(x, y = 0){
+  x^2 + y^2
+  -1
+}
+sum_of_squares3(1)
+```
+
+```{r}
+sum_of_squares4 <- function(x, y = 0){
+  ss <- x^2 + y^2
+  -1
+  return(ss)
+}
+sum_of_squares4(1)
+```
+
+Compare functions 5 and 6:
+```{r}
+sum_of_squares5 <- function(x, y = 0){
+  ss <- x^2 + y^2
+  -1
+  ss
+}
+sum_of_squares5(1)
+```
+
+```{r}
+sum_of_squares5 <- function(x, y = 0){
+  ss <- x^2 + y^2 - 1
+  ss
+}
+sum_of_squares5(1)
+```
+
+```{r}
+2^2+3^2
+-1
+```
+
+
+```{r}
+sum_of_squares6 <- function(x, y = 0){
+  -1
+  ss <- x^2 + y^2
+}
+sum_of_squares6(1)
+```
+
+No output printed if the last line is an assignment. However, the output is passed on 
+```{r}
+result <- sum_of_squares6(1)
+result
+```
+
+
+# Local vs global environment 
+
+```{r}
+x <- 3
+sum_of_squares7 <- function(x, y = 0){
+  x^2 + y^2
+}
+sum_of_squares7(1)
+sum_of_squares7(x)
+```
+
+```{r}
+x <- 3
+sum_of_squares7 <- function(x, y = 0){
+  x^2 + y^2
+}
+sum_of_squares7(x = 1)
+sum_of_squares7(x)
+sum_of_squares7()
+```
+
+```{r}
+x <- 3
+sum_of_squares7 <- function(y = 0){
+  x^2 + y^2
+}
+sum_of_squares7(x)
+sum_of_squares7(y= 3)
+sum_of_squares7(x = 1)
+sum_of_squares7()
+```
+
+```{r, error = T}
+sum_of_squares8 <- function(x, y = 0){
+  z <- 3 
+  x^2 + y^2
+}
+z
+```
+
+# How to change (longer) code into a function?
+Step 1: Write code that solves the problem for a real object 
+a. Write working code for a specific setting
+b. Find data input(s) and rewrite code with general names for data input(s)
+
+Step 2: Make code into a function after it works with simple inputs
+a. Wrap the code in `function(){}` to save it  
+b. Add the name of the real object as the function argument 
+
+
+For sum_of_squares:
+1a working code
+```{r}
+2^2 + 4^2 
+```
+
+1b: Find data input(s) and rewrite code with general names for data input(s)
+```{r}
+x <- 2
+y <- 4
+x^2 + y^2
+```
+
+2: Make code into a function after it works with simple inputs
+```{r}
+sum_of_squares <- function(x, y) {
+  x^2 + y^2
+}
+sum_of_squares(2, 4)
+```
+
+
+# What makes a good function?
+
+Yes, you can call functions from within functions
+```{r}
+sum_of_squares_multiplied <- function(x, y, w, z){
+  sum_of_squares(x, y)*sum_of_squares(w, z)
+}
+sum_of_squares_multiplied(1, 2, 3, 4)
+```
+
+A function should not depend on global variables
+```{r}
+# BAD
+global_multiplier <- 0.5
+my_bad_function <- function(x){
+  x*global_multiplier
+}
+my_bad_function(1)
+# GOOD
+my_good_function <- function(x, multiplier){
+  x*multiplier
+}
+my_good_function(1, multiplier = global_multiplier)
+```
+
+
+
+

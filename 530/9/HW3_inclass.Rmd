@@ -1,0 +1,126 @@
+---
+title: "HW3: in-class coding"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+# Copied over from hw3 template
+
+
+```{r setup}
+library(tidyverse)
+library(readxl)
+```
+
+
+```{r}
+dat <- 
+  read_excel("WPP2019_FERT_F04_TOTAL_FERTILITY.xlsx",
+             skip = 16, # skip leading rows w/o information
+             sheet = "ESTIMATES", 
+             na = "...")
+```
+
+
+# Discussed in class last week
+
+```{r}
+dat %>%
+  filter(Type == "Country/Area") %>%
+  rename(parent_code = "Parent code") %>%
+  rename(area = "Region, subregion, country or area *") %>%
+  filter(parent_code %in% c(911, 913)) %>%
+  pivot_longer("1950-1955":"2015-2020", names_to = "period", values_to = "tfr") %>%
+  select(area, period, tfr, parent_code) %>%
+  filter(period=="2015-2020", tfr > 5)
+```
+
+
+```{r}
+dat %>%
+  filter(Type == "Country/Area") %>%
+  rename(parent_code = "Parent code") %>%
+  rename(area = "Region, subregion, country or area *") %>%
+  filter(parent_code %in% c(911, 913)) %>%
+  pivot_longer("1950-1955":"2015-2020", names_to = "period", values_to = "tfr") %>%
+  select(area, period, tfr, parent_code) %>%
+  mutate(period %in% c("1950-1955", "2015-2020")) %>% 
+  group_by(area) %>% 
+  summarise(yr_start = tfr[period == "1950-1955"],yr_end = tfr[period == "2015-2020"]) %>% 
+  filter (yr_start - yr_end > 3) %>%
+  pull(area)
+```
+
+
+```{r}
+dat %>%
+  filter(Type == "Country/Area") %>%
+  rename(parent_code = "Parent code") %>%
+  rename(area = "Region, subregion, country or area *") %>%
+  filter(parent_code %in% c(911, 913)) %>%
+  pivot_longer("1950-1955":"2015-2020", names_to = "period", values_to = "tfr") %>%
+  select(area, period, tfr, parent_code) %>%
+  mutate(year = as.numeric(str_sub(period, 1, 4)) + 2.5)%>%
+  filter(area %in% c("Angola", "Chad", "Democratic Republic of the Congo", "Botswana", "Eswatini", "South Africa"))%>%
+  mutate(group = ifelse(area %in% c("Angola", "Chad", "Democratic Republic of the Congo"),"high fertility", "fast decline"))%>%
+  ggplot(aes(x = year, y = tfr, color = area, shape = group))+
+  geom_point()+
+  geom_line()
+```
+
+```{r}
+
+```
+
+
+# Introduction of `ifelse`
+
+(Early) introduction of `ifelse`, to help with getting the "fast decline" vs "high fertility" categories (more details in intermediate R).
+
+Firstly, the set up: the function checks a condition and returns one value if TRUE, another value if FALSE
+```{r, eval = FALSE}
+ifelse(test_condition, value_if_true, value_if_false)
+```
+
+Example for one value
+```{r}
+tfr_value <- 3
+ifelse(tfr_value < 5, "low tfr", "high tfr")
+```
+
+Example using a vector
+```{r}
+tfr_values <- c(3,7)
+ifelse(tfr_values < 5, "low tfr", "high tfr")
+```
+
+We can use that in a data set as well! Shown here in a pipe, continuing with the data we created earlier 
+```{r}
+dat_use <- 
+  dat %>%
+  filter(Type == "Country/Area") %>%
+  rename(parent_code = "Parent code") %>%
+  rename(area = "Region, subregion, country or area *") %>%
+  filter(parent_code %in% c(911, 913)) %>%
+  pivot_longer("1950-1955":"2015-2020",
+    names_to = "period", values_to = "tfr") %>%
+  select(area, period, tfr, parent_code)
+dat_use
+```
+
+
+```{r}
+dat_use %>%
+  mutate(example_category = ifelse(
+                                    tfr < 5, 
+                                   "period_with_tfrlessthan5", 
+                                   "period_with_tfrgreaterthan5")) %>%
+  select(period, tfr, example_category) %>%
+  # to show a smaller data set with rows in both categories 
+  filter(tfr <  5.1 , tfr > 4.9) %>%
+  arrange(tfr)
+```
+
+

@@ -1,0 +1,254 @@
+---
+title: "Advanced R HW1"
+format: html
+editor: visual
+---
+
+Notes:
+
+-   In code chunks below, for code and functionality that you need to add, I added `eval = FALSE` so that
+
+    -   you can see the command to include, and
+
+    -   the quarto renders by skipping over these chunks.
+
+        You need to remove \``` eval = FALSE` `` in your solutions quarto to run the code as required.
+
+-   I changed the format to html to get example documentation for functions to show in the rendered file (having issues for pdf).
+
+-   You may use AI for this HW. If you do, please briefly summarize where/how.
+
+-   As usual, cite your sources/collaborators
+
+-   Grading includes version control, see rubric.
+
+-   Grading will be based on your repository in the Github classroom, make sure it is up to date and includes all your work! Please upload a rendered html file on canvas as well, and optionally, your zipped up local repository (e.g. if you're having issues with pushing commits to github).
+
+# Introduction
+
+This quarto (!) has code to read in estimates of family planning indicators. We used these data (and created plots) in a HW in intermediate R.
+
+The quarto also has a function for plotting. Your goal in the first HW question is to remove the function from this quarto and add the function to your R package, to then use the package' function for plotting! In the second question, you will write your own function.
+
+# Our initial set up
+
+We read our libraries as usual. The only new thing is that we use the `here()` function from the `here` package to avoid problems with paths while rendering (see note on `here` library in slides). Do make sure you install `here` first!
+
+```{r}
+library(tidyverse)
+library(readxl)
+# set knit root to project root
+knitr::opts_knit$set(root.dir = here::here())
+```
+
+We read in the data that we will use:
+
+```{r}
+est0 <- read_excel(
+  here::here(
+    "dataraw/Table_Model-based_estimates_Countries_2019.xlsx"
+    ), 
+  skip = 4, sheet = "FP Indicators")
+```
+
+We do some data wrangling to get to an object `est`:
+
+```{r}
+est <- 
+  est0 %>%
+  rename(iso = "ISO code", 
+         bounds = "Median estimate and uncertainty intervals",
+         mar = "Marital status", 
+         country = "Country or area", 
+         year = Year) %>%
+  filter(Indicator == "CPmod",  mar == "MW") %>%
+  pivot_wider(names_from = bounds, 
+              values_from = Percentage) %>% 
+  select(country, iso, year, Median, L95, L80, U80, U95)
+est
+```
+
+`est` contains estimates of modern contraceptive use among married women, with columns given by
+
+-   country name, iso code, year,
+
+-   Median = point estimate,
+
+-   L95, L80, U80, U95 refer to lower and upper bounds of 80 and 95% uncertainty intervals, respectively.
+
+# Question 1
+
+In intermediate R, we wrote a function to plot the data, here is an example solution:
+
+```{r}
+plot_cp <- function(estimates, 
+                    # tibble with country, iso, year, 
+                    # Median, L80, L95, U80, U95
+                    iso_code # selection of iso to plot
+                    ){
+   est2 <- estimates %>% 
+     filter(iso == iso_code)
+  p <- est2 %>% 
+    ggplot(aes(x = year, y = Median,
+                    ymin = L95, ymax = U95)) + 
+    geom_ribbon(alpha = 0.2) +
+    geom_line(color = "blue") +
+    xlab("Time") + 
+    ylab("Modern use (%)") +
+      ggtitle(est2$country[1]) 
+  return(p)
+}
+```
+
+Example for Afghanistan (iso code 4) and Kenya (iso code 404)
+
+```{r}
+sol3_iso4 <- plot_cp(estimates = est, iso_code = 4)
+sol3_iso4
+
+```
+
+```{r}
+sol3_iso404 <- plot_cp(estimates = est, iso_code = 404)
+sol3_iso404
+```
+
+Your goal in this hw question is to remove the function from this quarto and add the function to your R package, to then use the package' function for plotting!
+
+Approach:
+
+-   Create a new R script (go to file, new file, R script or use short cuts)
+
+-   Copy the function in that script
+
+-   Delete the function from this quarto
+
+-   Restart the R session (go to Session, restart R), to make sure that the function is no longer in your global environment
+
+-   Update the quarto to load your package (in the first chunk), and run code chunks to check that your function still works
+
+    -   Hint: consider using the `devtools::load_all` function
+
+-   Render the quarto, does it still give the plots? If yes, hoorah, you're done with this question! If not, check for errors, ie. did you load the package correctly?
+
+# Question 2: write a new function
+
+In this question, you need to write a function `get_width_ci` that calculates the widths of the uncertainty intervals for a selected country, based on 95 or 80% bounds, and you need to add this function to your package. You then use the function for the following function calls (remove \`eval = FALSE')
+
+```{r, eval = FALSE}
+get_width_ci(estimates = est, iso_code = 404, coverage = 95)
+get_width_ci(estimates = est, iso_code = 404, coverage = 80)
+```
+
+Also print your function using this chunk (remove \`eval = FALSE')
+
+```{r, eval = FALSE}
+print(get_width_ci)
+```
+
+More details: the function `get_width_ci` has the following arguments:
+
+-   estimates (as in plot_cp)
+
+-   iso_code (as in plot_cp)
+
+-   coverage, options are 80 or 95. defaults to 95.
+
+The function outputs a tibble with country, iso, year, and a new column called "width" that's equal to U95-L95 if `coverage = 95`, and U80 - L80 otherwise.
+
+To write the function and add it to the package, recommended steps are:
+
+-   first write the function in this quarto (get working code, then make it into a function)
+
+-   then follow the steps in Q1 to move it to an R script and test that it works.
+
+# Question 3: Add function documentation
+
+Add documentation to the two functions you created in questions 1 and 2. In your documentation, include information on the variables in `estimates`. You do NOT need to add examples in the documentation.
+
+Hints:
+
+-   First add roxygen skeletons
+
+-   Then add required information
+
+-   Then document the package, using the `document(here::here())` command (see analysis/package related code.R).
+
+After you finish this exercise, you can check the documentation in the Help pane (remove \`eval = FALSE'):
+
+```{r, eval = FALSE}
+?plot_cp
+?get_width_ci
+```
+
+It would also be nice if you would print a help file... However printing the help files in a rendered quarto seems a little convoluted... here is a solution that AI suggested but it doesn't work for me to render to pdf, so just rendering to html for now. To add in your solution quarto, remove `eval = FALSE`
+
+```{r, echo=FALSE, results='asis', eval = FALSE}
+f <- here::here("man/plot_cp.Rd")  
+if (knitr::is_html_output()) {
+  tmp <- tempfile(fileext = ".html")
+  tools::Rd2HTML(f, out = tmp)
+  cat(readLines(tmp), sep = "\n")
+} else if (knitr::is_latex_output()) {
+  # path to Rd.sty in your R installation
+  rdsty <- file.path(R.home("share"), "texmf", "tex", "latex", "Rd.sty")
+  if (file.exists(rdsty)) {
+    # make LaTeX read it (use forward slashes)
+    rdsty2 <- gsub("\\\\", "/", rdsty)
+    cat("\\makeatletter\n\\input{", rdsty2, "}\n\\makeatother\n", sep = "")
+  } else {
+    warning("Rd.sty not found; LaTeX may fail")
+  }
+  tmp <- tempfile(fileext = ".tex")
+  tools::Rd2latex(f, out = tmp)
+  cat(readLines(tmp), sep = "\n")
+} else {
+  tmp <- tempfile(fileext = ".txt")
+  tools::Rd2txt(f, out = tmp)
+  cat("```text\n")
+  cat(paste(readLines(tmp, encoding = "UTF-8"), collapse = "\n"))
+  cat("\n```\n")
+}
+```
+
+# Question 4 (optional extra credit): writing error messages and adding testing
+
+## Part A: add error messages
+
+Extend `plot_cp` with at least 2 checks, that return informative error messages if there are issues. For example:
+
+-   Function returns error if `iso` not found in `estimates`
+
+-   Function returns error if `Median` is not numeric.
+
+After you do this, you can test it out
+
+```{r, error = TRUE, eval = FALSE}
+plot_cp(estimates = est %>% select(-iso))
+
+```
+
+```{r, error = TRUE, eval = FALSE}
+plot_cp(estimates = est %>% mutate(Median = "bla"),
+        iso_code = 4)
+```
+
+## Part B: Add tests
+
+Extend the package with a testing set up, and add two tests for the `get_width_ci` function:
+
+-   A test to check that it returns the correct output for inputs of your choice. E.g., use a dummy data set for estimates, for example `estimates = tibble(country = 1, iso = 1, year = 2019, U95 = NA, L95 = 0)`
+
+-   A test to check that it handles missing values correctly for inputs of your choice.
+
+Approach:
+
+-   Go to script with package related commands to add test structure
+
+-   Then add your tests to the tests/testthat folder.
+
+After you finish the set up, here is the testing itself:
+
+```{r, eval = FALSE}
+devtools::test(here::here())
+```
